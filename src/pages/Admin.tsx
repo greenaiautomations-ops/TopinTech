@@ -1,22 +1,14 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { AdminApp } from "@topintech/nexa-widget/admin";
+import "@topintech/nexa-widget/admin/style.css";
 
 // NEXA's admin dashboard, mounted inside Top in Tech's own site so one
 // sign-in covers both. This page owns the sign-in gate; once signed in,
 // it hands the site's existing Supabase client (already pointed at the
 // project NEXA's tables live in) to NEXA's AdminApp, which checks the
 // signed-in user against nexa_admins itself.
-//
-// AdminApp import is commented out until NEXA ships it as an installable
-// package (agreed with the core NEXA team 2026-12-22) — this Vite project
-// doesn't transpile TSX from node_modules, so it needs a compiled bundle,
-// not source. Once that lands:
-//   import { AdminApp } from "@nexa/admin";
-//   ...
-//   <AdminApp tenantId="topintech" supabase={supabase} />
-// Until then, the standalone address keeps working:
-// https://topintech-nexa-admin.vercel.app/?tenant=topintech
 
 function SignIn() {
   const [email, setEmail] = useState("");
@@ -88,28 +80,7 @@ export default function AdminPage() {
     return <SignIn />;
   }
 
-  return (
-    <div style={styles.page}>
-      <div style={styles.card}>
-        <h1 style={styles.title}>Signed in</h1>
-        <p style={styles.subtitle}>{session.user.email}</p>
-        <p>
-          The assistant dashboard itself isn't wired in here yet &mdash; use the{" "}
-          <a href="https://topintech-nexa-admin.vercel.app/?tenant=topintech">
-            temporary admin address
-          </a>{" "}
-          for now. It will appear on this page once NEXA's admin component is
-          ready to install.
-        </p>
-        <button
-          style={styles.button}
-          onClick={() => supabase.auth.signOut()}
-        >
-          Sign out
-        </button>
-      </div>
-    </div>
-  );
+  return <AdminApp tenantId="topintech" supabase={supabase} />;
 }
 
 const styles: Record<string, React.CSSProperties> = {

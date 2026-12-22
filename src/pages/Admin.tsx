@@ -4,7 +4,6 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminApp } from "@topintech/nexa-widget/admin";
 import "@topintech/nexa-widget/admin/style.css";
-import "./admin-overrides.css";
 
 // NEXA's admin dashboard, mounted inside Top in Tech's own site so one
 // sign-in covers both. This page owns the sign-in gate; once signed in,

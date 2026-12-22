@@ -1,7 +1,0 @@
-/* Stopgap for a NEXA admin CSS bug (reported upstream 2026-12-22): the
-   compiled stylesheet never sets its own text color, so .admin-shell's dark
-   panels inherit Top in Tech's own (light-mode) body color instead, making
-   most text invisible. Remove once NEXA ships its own fix. */
-.admin-shell {
-  color: rgb(237, 239, 243);
-}

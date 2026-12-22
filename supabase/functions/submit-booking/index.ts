@@ -8,6 +8,25 @@ const corsHeaders = {
 
 const NOTIFY_EMAIL = "contact@topintech.com";
 
+// Supabase's legacy `anon` key is being retired; projects now also get a
+// publishable key via SUPABASE_PUBLISHABLE_KEYS (JSON, keyed by name —
+// "default" unless you named it otherwise when creating it in the
+// dashboard). Prefer that; fall back to the legacy SUPABASE_ANON_KEY so this
+// keeps working unchanged until the new key exists. Both carry the same
+// anon-level privileges, so RLS on audit_bookings is unaffected either way.
+function getClientKey(): string {
+  const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (publishableKeys) {
+    try {
+      const key = JSON.parse(publishableKeys)?.default;
+      if (key) return key;
+    } catch {
+      console.warn("SUPABASE_PUBLISHABLE_KEYS was set but not valid JSON.");
+    }
+  }
+  return Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+}
+
 // TODO: once a domain is verified in Resend (Domains tab in the Resend
 // dashboard), change this to something like "Top in Tech <bookings@yourdomain.com>".
 // Until then, Resend's shared "onboarding@resend.dev" sender works but Resend
@@ -54,7 +73,7 @@ serve(async (req) => {
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_ANON_KEY") ?? ""
+      getClientKey()
     );
 
     const { error: dbError } = await supabase.from("audit_bookings").insert({

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Helmet } from "react-helmet-async";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminApp } from "@topintech/nexa-widget/admin";
@@ -9,6 +10,18 @@ import "@topintech/nexa-widget/admin/style.css";
 // it hands the site's existing Supabase client (already pointed at the
 // project NEXA's tables live in) to NEXA's AdminApp, which checks the
 // signed-in user against nexa_admins itself.
+//
+// Not meant to be framed by anyone, and not for search engines — belt and
+// braces with the same headers set in vercel.json (which apply even before
+// this component's JS runs, so they're what actually protects a crawler or
+// a framing attempt; this tag just mirrors that in markup).
+function NoIndexNoFrame() {
+  return (
+    <Helmet>
+      <meta name="robots" content="noindex, nofollow, noarchive" />
+    </Helmet>
+  );
+}
 
 function SignIn() {
   const [email, setEmail] = useState("");
@@ -73,14 +86,29 @@ export default function AdminPage() {
   }, []);
 
   if (session === undefined) {
-    return <div style={styles.page} />;
+    return (
+      <>
+        <NoIndexNoFrame />
+        <div style={styles.page} />
+      </>
+    );
   }
 
   if (!session) {
-    return <SignIn />;
+    return (
+      <>
+        <NoIndexNoFrame />
+        <SignIn />
+      </>
+    );
   }
 
-  return <AdminApp tenantId="topintech" supabase={supabase} />;
+  return (
+    <>
+      <NoIndexNoFrame />
+      <AdminApp tenantId="topintech" supabase={supabase} />
+    </>
+  );
 }
 
 const styles: Record<string, React.CSSProperties> = {

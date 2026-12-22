@@ -9,6 +9,44 @@ const corsHeaders = {
 
 const NOTIFY_EMAIL = "contact@topintech.com";
 
+// Supabase's legacy `anon` key is being retired; projects now also get a
+// publishable key via SUPABASE_PUBLISHABLE_KEYS (JSON, keyed by name —
+// "default" unless you named it otherwise when creating it in the
+// dashboard). Prefer that; fall back to the legacy SUPABASE_ANON_KEY so this
+// keeps working unchanged until the new key exists. Both carry the same
+// anon-level privileges, so RLS on contact_leads is unaffected either way.
+function knownPublishableKeys(): string[] {
+  const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (!publishableKeys) return [];
+  try {
+    return Object.values(JSON.parse(publishableKeys)).filter(
+      (v): v is string => typeof v === "string",
+    );
+  } catch {
+    console.warn("SUPABASE_PUBLISHABLE_KEYS was set but not valid JSON.");
+    return [];
+  }
+}
+
+function getClientKey(): string {
+  return knownPublishableKeys()[0] ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+}
+
+// This function has verify_jwt turned off (see supabase/config.toml): a
+// browser client built with a new-format publishable key sends it on the
+// `apikey` header only, not `Authorization`, so the platform's verify_jwt
+// check can't gate it any more (see the Supabase migration guide). This is
+// the same level of protection as before — the anon/publishable key was
+// always public by design — just checked in code instead of by the
+// platform. It only rejects requests that don't carry any recognizable
+// project key; it is not user authentication.
+function isAuthorizedCaller(req: Request): boolean {
+  const key = req.headers.get("apikey");
+  if (!key) return false;
+  const legacy = Deno.env.get("SUPABASE_ANON_KEY");
+  return key === legacy || knownPublishableKeys().includes(key);
+}
+
 // TODO: once a domain is verified in Resend (Domains tab in the Resend
 // dashboard), set FROM_EMAIL to "Top in Tech <contact@topintech.com>".
 // Until then, Resend's shared "onboarding@resend.dev" sender works but Resend
@@ -61,6 +99,13 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (!isAuthorizedCaller(req)) {
+    return new Response(JSON.stringify({ error: "Unauthorized." }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 401,
+    });
+  }
+
   try {
     const body = await req.json();
     const { name, email, company, service, message } = body;
@@ -91,7 +136,7 @@ serve(async (req) => {
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      getClientKey(),
     );
 
     const { error: dbError } = await supabase.from("contact_leads").insert({

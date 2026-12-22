@@ -1,1 +1,16 @@
 project_id = "mptconnswrcqikzsgpud"
+
+# A new-format publishable key is not a JWT, so a browser client built with
+# one sends it on the `apikey` header only — supabase-js deliberately never
+# falls back to putting it on `Authorization` for Edge Function calls. The
+# platform's verify_jwt check only inspects `Authorization`, so once the
+# site's key changes, leaving these on the default (verify_jwt = true) would
+# 401 both public forms before the handler runs. Each function checks the
+# `apikey` header itself instead (see isAuthorizedCaller in its index.ts) —
+# the same protection level as before, since anon/publishable keys are
+# public by design either way.
+[functions.submit-contact]
+verify_jwt = false
+
+[functions.submit-booking]
+verify_jwt = false

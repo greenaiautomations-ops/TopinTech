@@ -125,36 +125,23 @@
       "Per E-Mail an contact@topintech.com, telefonisch unter +49 152 16164830, oder über das Kontaktformular auf topintechltd.com/contact. Sitz in Marburg, auf Deutsch und Englisch erreichbar.", "contact"),
   ]);
 
-  function action(id, name, kind, url) {
-    return { id: id, tenantId: TENANT, name: name, kind: kind, requiresConfirmation: false, config: { url: url } };
+  // name is now Record<Locale,string> (core fix, commit c5f49d6) — the
+  // widget itself picks the current-locale label, so this no longer needs
+  // re-seeding on every language change.
+  function action(id, nameEn, nameDe, kind, url) {
+    return { id: id, tenantId: TENANT, name: { en: nameEn, de: nameDe }, kind: kind, requiresConfirmation: false, config: { url: url } };
   }
 
-  // Re-seeded (overwritten) on every boot/language change rather than
-  // seedOnce: this preview has no real admin edits yet to protect, and the
-  // action chip labels (ActionDefinition.name has no per-locale field in
-  // core) need to match the site's current language — flagged to the core
-  // thread to fix properly; this is the config-side mitigation until then.
-  function seedActions(lang) {
-    var L = lang === "de"
-      ? {
-          it: "IT-Support anzeigen", ai: "KI & Automatisierung anzeigen", web: "Websites & Apps anzeigen",
-          all: "Alle Leistungen anzeigen", audit: "Kostenloses KI-Audit buchen", contact: "Kontaktformular öffnen",
-        }
-      : {
-          it: "Show IT support services", ai: "Show AI & automation services", web: "Show websites & apps services",
-          all: "Show all services", audit: "Book a free AI audit call", contact: "Open the contact form",
-        };
-    localStorage.setItem(PREFIX + "actions", JSON.stringify([
-      action("nav-it", L.it, "navigate", "/services?category=it-support"),
-      action("nav-ai", L.ai, "navigate", "/services?category=ai-automation"),
-      action("nav-web", L.web, "navigate", "/services?category=web-app-dev"),
-      action("nav-services", L.all, "navigate", "/services"),
-      // Uses the site's real "Book Your Free AI Audit Call" section — not a
-      // separate booking flow invented for NEXA.
-      action("nav-audit", L.audit, "navigate", "/#audit"),
-      action("nav-contact", L.contact, "navigate", "/contact"),
-    ]));
-  }
+  seedOnce("actions", [
+    action("nav-it", "Show IT support services", "IT-Support anzeigen", "navigate", "/services?category=it-support"),
+    action("nav-ai", "Show AI & automation services", "KI & Automatisierung anzeigen", "navigate", "/services?category=ai-automation"),
+    action("nav-web", "Show websites & apps services", "Websites & Apps anzeigen", "navigate", "/services?category=web-app-dev"),
+    action("nav-services", "Show all services", "Alle Leistungen anzeigen", "navigate", "/services"),
+    // Uses the site's real "Book Your Free AI Audit Call" section — not a
+    // separate booking flow invented for NEXA.
+    action("nav-audit", "Book a free AI audit call", "Kostenloses KI-Audit buchen", "navigate", "/#audit"),
+    action("nav-contact", "Open the contact form", "Kontaktformular öffnen", "navigate", "/contact"),
+  ]);
 
   seedOnce("rules", [
     { id: "rule-book", tenantId: TENANT, name: "Book a call", animation: "pointing", actionId: "nav-audit", enabled: true,
@@ -180,7 +167,6 @@
     var lang = siteLanguage();
     if (lang === lastLang) return; // nothing changed
     lastLang = lang;
-    seedActions(lang);
     window.NexaWidget.init({
       tenantId: TENANT,
       character: "echo",

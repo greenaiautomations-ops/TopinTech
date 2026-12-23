@@ -41,7 +41,7 @@
     "@radix-ui/react-tooltip": "^1.2.7",
     "@supabase/supabase-js": "^2.89.0",
     "@tanstack/react-query": "^5.83.0",
-    "@topintech/nexa-widget": "git+https://github.com/greenbitesmarburg/nexa.git#03aac0988b3ad5debfeaabbc1b3ff64bddba7d89",
+    "@topintech/nexa-widget": "github:greenbitesmarburg/nexa#0b7afd8f350f16a51545b9e69dccc00bda956249",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
